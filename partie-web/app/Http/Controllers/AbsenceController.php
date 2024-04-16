@@ -7,168 +7,175 @@ use App\Exports\AbsenceExportProfesseur;
 use App\Http\Requests\RechercherAbsenceRequest;
 use App\Http\Requests\SearchAbsencesByStudentRequest;
 use App\Http\Resources\AbsenceResource;
+use App\Http\Services\interfaces\IAbsenceService;
 use App\Models\Absence;
 use App\Models\Element;
 use App\Models\Filiere;
 use App\Models\Periode;
-use App\Models\Professeur;
 use App\Models\Semestre;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Maatwebsite\Excel\Facades\Excel;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 
 class AbsenceController extends Controller
 {
-    public function create()
+    protected IAbsenceService $absenceService;
+    public function __construct(IAbsenceService $absenceService)
     {
-        //
+        $this->absenceService = $absenceService;
     }
-    public function store(Request $request)
-    {
 
-    }
-    public function show(Absence $absence)
-    {
-        //
-    }
-    public function edit(Absence $absence)
-    {
-        //
-    }
-    public function destroy(Absence $absence)
-    {
-        //
-    }
-    public function exporterAdmin()
+//    public function create(): View|\Illuminate\Foundation\Application|Factory|Application
+//    {
+//
+//        return view('absences.create');
+//    }
+//
+//    public function store(Request $request): RedirectResponse
+//    {
+//        $request->validate([
+//            'id_etudiant' => 'required',
+//            'id_seance' => 'required',
+//            'date' => 'required|date',
+//        ]);
+//
+//        $this->absenceService->createAbsence($request->all());
+//
+//        toastr()->success('Absence created successfully!');
+//        return redirect()->route('absences.index');
+//    }
+//
+//    public function show(Absence $absence): View|\Illuminate\Foundation\Application|Factory|Application
+//    {
+//        return view('absences.show', ['absence' => $absence]);
+//    }
+//
+//    public function edit(Absence $absence): View|\Illuminate\Foundation\Application|Factory|Application
+//    {
+//        return view('absences.edit', ['absence' => $absence]);
+//    }
+//
+//    public function destroy(Absence $absence): RedirectResponse
+//    {
+//        $this->absenceService->deleteAbsence($absence);
+//        toastr()->success('Absence deleted successfully!');
+//        return redirect()->route('absences.index');
+//    }
+
+    public function exporterAdmin(): BinaryFileResponse
     {
         toastr()->success('Absences exported successfully!');
         return Excel::download(new AbsenceExportAdmin(), 'absences_admin.xlsx');
     }
-    public function exporterProfesseur()
+
+    public function exporterProfesseur(): BinaryFileResponse
     {
         toastr()->success('Absences exported successfully!');
         return Excel::download(new AbsenceExportProfesseur(), 'absences_professeur.xlsx');
     }
-    public function exporterPdf()
+
+    public function exporterPdf(): Response
     {
         toastr()->success('Absences exported successfully!');
-        $absences = Absence::all();
-        $pdf = Pdf::loadView('admin.absences.absencesForAdmin', [ "absences" => $absences ])
-        ->setPaper("a4","landscape");
+        $absences = $this->absenceService->getAllAbsences();
+        $pdf = PDF::loadView('admin.absences.absencesForAdmin', ["absences" => $absences])
+            ->setPaper('a4', 'landscape');
         return $pdf->download('absences.pdf');
     }
-    public function markAbsences(Request $request)
+
+    public function markAbsences(Request $request): RedirectResponse
     {
         $absentStudentIds = $request->input('absent_students');
         foreach ($absentStudentIds as $studentId) {
-            Absence::create([
+            $this->absenceService->createAbsence([
                 'id_etudiant' => $studentId,
                 'id_seance' => $request->input("id_seance"),
                 'date' => now()->toDateString(),
             ]);
         }
         toastr()->success('Absences marked successfully!');
-        return to_route("indexProf");
+        return redirect()->route('indexProf');
     }
-    public function index()
+
+    public function index(): View|\Illuminate\Foundation\Application|Factory|Application
     {
-        $absences = Absence::paginate(10);
+        $absences = $this->absenceService->getAllAbsences()->paginate(10);
         $filieres = Filiere::all();
         $elements = Element::all();
         $periodes = Periode::all();
         $semestres = Semestre::all();
-        return view("admin.absences.index" ,compact("absences","filieres","periodes","elements","semestres")  );
+        return view('admin.absences.index', compact('absences', 'filieres', 'elements', 'periodes', 'semestres'));
     }
-    public function chercher(RechercherAbsenceRequest $request)
+
+    public function chercher(RechercherAbsenceRequest $request): View|\Illuminate\Foundation\Application|Factory|Application
     {
-        $results = Absence::query();
-        if ($request->filled('id_filiere')) {
-            $results->whereHas('seance.emploiDuTemps.filiere', function ($query) use ($request) {
-                $query->where('id', $request->id_filiere);
-            });
-        }
-        if ($request->filled('name_semestre')) {
-            $results->whereHas('seance.emploiDuTemps.semestre', function ($query) use ($request) {
-                $sw = Semestre::where("id_filiere", $request->input("id_filiere"))
-                    ->where("name", $request->input("name_semestre"))
-                    ->first();
-                $query->where('id', $sw->id);
-            });
-        }
-        if ($request->filled('id_element')) {
-            $results->whereHas('seance.element', function ($query) use ($request) {
-                $query->where('id', $request->id_element);
-            });
-        }
-        if ($request->filled('date')) {
-            $results->where('date', $request->date);
-        }
+        $criteria = [
+            'seance.emploiDuTemps.filiere' => $request->input('id_filiere'),
+            'seance.emploiDuTemps.semestre' => $request->input('name_semestre'),
+            'seance.element' => $request->input('id_element'),
+            'date' => $request->input('date'),
+            'etat' => $request->input('etat'),
+            'seance.periode' => $request->input('id_periode'),
+        ];
 
-        if ($request->filled('etat')) {
-            $results->where('etat', $request->etat);
-        }
-
-        if ($request->filled('id_periode')) {
-            $results->whereHas('seance.periode', function ($query) use ($request) {
-                $query->where('id', $request->id_periode);
-            });
-        }
-
-        $absences = $results->get();
+        $absences = $this->absenceService->searchAbsences($criteria);
         $filieres = Filiere::all();
         $elements = Element::all();
         $periodes = Periode::all();
         $semestres = Semestre::all();
 
-        return view("admin.absences.index" ,compact("absences","filieres","periodes","elements","semestres")  );
+        return view('admin.absences.index', compact('absences', 'filieres', 'periodes', 'elements', 'semestres'));
     }
-    public function getAbsencesByStudent( $student_id )
+
+    public function getAbsencesByStudent($studentId): AnonymousResourceCollection
     {
-         Example: $absences = Absence::where('id_etudiant', $student_id)->get();
-         return AbsenceResource::collection($absences);
+        $absences = $this->absenceService->getAbsencesByStudentId($studentId);
+        return AbsenceResource::collection($absences);
     }
+
     public function searchByStudent(SearchAbsencesByStudentRequest $request)
     {
-        $results = Absence::query();
-        if ($request->filled('query')) {
-            $query = $request->input("query");
-            $results->whereHas('etudiant', function ($query) use ($request) {
-                $query->where('cne', $request->input("query"))
-                    ->orWhere('apogee', $request->input("query"));
-            });
-            $absences = $results->get();
-            $filieres = Filiere::all();
-            $elements = Element::all();
-            $periodes = Periode::all();
-            $semestres = Semestre::all();
-            return view("admin.absences.index" ,compact("absences","filieres","periodes","elements","semestres")  );
-        }
-        $absences = Absence::paginate(10);
+        $criteria = ['query' => $request->input('query')];
+        $results = $this->absenceService->searchAbsences($criteria);
+
+        // Further processing of results or any other logic...
+        $absences = $results;
         $filieres = Filiere::all();
         $elements = Element::all();
         $periodes = Periode::all();
         $semestres = Semestre::all();
-        return view("admin.absences.index" ,compact("absences","filieres","periodes","elements","semestres")  );
+        return view('admin.absences.index', compact('absences', 'filieres', 'elements', 'periodes', 'semestres'));
     }
-    public function update(Request $request, Absence $absence)
+
+    public function update(Request $request, Absence $absence): RedirectResponse
     {
         $request->validate([
-            'etat' => 'required|in:justifier,non justifier', // Define appropriate validation rules
+            'etat' => 'required|in:justifier,non justifier',
         ]);
-        $absence->etat = $request->input("etat");
-        $absence->save();
-        toastr()->success('Absence updated successfully.');
+
+        $this->absenceService->updateAbsence($absence, $request->all());
+        toastr()->success('Absence updated successfully!');
         return redirect()->back();
     }
-    public function ajouterAbsence(Request $request)
+
+    public function ajouterAbsence(Request $request): AbsenceResource
     {
-        $absence =  Absence::create([
-            "id_etudiant" => $request->input("id_etudiant"),
-            "id_seance" => $request->input("id_seance"),
-            "date" => $request->input("date"),
+        $request->validate([
+            'id_etudiant' => 'required',
+            'id_seance' => 'required',
+            'date' => 'required|date',
+            // Add other validation rules as needed.
         ]);
+
+        $absence = $this->absenceService->createAbsence($request->all());
         return new AbsenceResource($absence);
     }
 }

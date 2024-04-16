@@ -24,6 +24,4 @@ class Absence extends Model
         return $this->belongsToMany(Justification::class , "absence_justification" ,  'id_absence', 'id_justification' );
     }
 
-
-
 }

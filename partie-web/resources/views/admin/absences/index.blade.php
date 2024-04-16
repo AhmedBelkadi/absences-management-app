@@ -193,7 +193,6 @@
 
                 <form method="post" class="row mb-3   " action="{{ route('absences.searchByStudent') }}">
                     @csrf
-{{--                    <div class="row px-0 w-100 ">--}}
                         <div class="col-10">
                             <input type="text" value="{{old("query")}}" name="query" id="nameBasic" class="form-control form-control-lg " placeholder="Rechercher par CIN ou CNE" />
                         </div>
@@ -206,20 +205,15 @@
                                 <li>
                                     <form  class="dropdown-item d-flex align-items-center" method="GET" action="{{route("professeurs.exporter")}}" >
                                         <button class="dropdown-item" type="submit"><i class="bx bx-file me-2"></i>csv</button>
-{{--                                                            <i class="bx bx-file "></i>--}}
-{{--                                                            <input class="dropdown-item" type="submit" value="csv">--}}
                                     </form>
                                 </li>
                                 <li>
                                     <form  class="dropdown-item d-flex align-items-center" method="GET" action="{{ route("professeurs.exporter.pdf") }}" target="__blank" >
                                         <button class="dropdown-item p-0" type="submit"><i class="bx bxs-file-pdf me-2"></i>pdf</button>
-{{--                                                            <input class="dropdown-item" type="submit" value="pdf">--}}
                                     </form>
-{{--                                                    <a class="dropdown-item" href="#"><i class="bx bxs-file-pdf me-2"></i>pdf</a>--}}
                                 </li>
                             </ul>
                         </div>
-{{--                    </div>--}}
                     @error("query")<span class="text-danger">{{$message}}</span>@enderror
                 </form>
 
