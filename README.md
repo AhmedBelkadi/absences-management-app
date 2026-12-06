@@ -177,6 +177,23 @@ php artisan serve
 
 The web app is available at **http://localhost:8000**.
 
+### Run the web app with Docker
+
+The fastest way to try the web back office. From the repository root:
+
+```bash
+docker compose up --build
+```
+
+This starts MySQL and the Laravel app, runs the migrations and seeds demo data. Open **http://localhost:8000** and sign in as the demo administrator:
+
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | `admin@example.com` | `password` |
+| Professor | `prof1@example.com` | `password` |
+
+Stop it with `docker compose down` (add `-v` to also delete the database). The React Native mobile app in `partie-mobile` is not containerized; run it as described below.
+
 ### 3. Mobile application setup
 
 ```bash

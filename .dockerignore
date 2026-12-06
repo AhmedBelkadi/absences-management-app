@@ -1,0 +1,8 @@
+.git
+.idea
+partie-mobile
+**/node_modules
+partie-web/vendor
+partie-web/.env
+partie-web/storage/logs/*
+partie-web/storage/debugbar
