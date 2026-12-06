@@ -20,6 +20,8 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-password}
     depends_on:
       mysql:
         condition: service_healthy

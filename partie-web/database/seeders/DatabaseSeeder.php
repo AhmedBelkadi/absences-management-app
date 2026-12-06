@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $now = now();
-        $password = Hash::make('password');
+        $password = Hash::make(getenv('ADMIN_PASSWORD') ?: 'password');
 
         DB::table('users')->insert([
             'name' => 'Admin Demo', 'tele' => '0600000000', 'adresse' => 'Agadir', 'cin' => 'A000001',

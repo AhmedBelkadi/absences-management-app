@@ -192,6 +192,8 @@ This starts MySQL and the Laravel app, runs the migrations and seeds demo data. 
 | Admin | `admin@example.com` | `password` |
 | Professor | `prof1@example.com` | `password` |
 
+The seeded accounts use `password` unless you set the `ADMIN_PASSWORD` environment variable before the first start (for example `ADMIN_PASSWORD=mysecret docker compose up -d --build`). Changing it later needs a fresh database.
+
 Stop it with `docker compose down` (add `-v` to also delete the database). The React Native mobile app in `partie-mobile` is not containerized; run it as described below.
 
 ### 3. Mobile application setup
